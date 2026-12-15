@@ -68,6 +68,15 @@ spec:
               value: /data/.config
             - name: XDG_STATE_HOME
               value: /data/.local/state
+            # Headless Anki API (manga-anki-flashcards skill).
+            - name: ANKI_API_URL
+              value: http://anki.anki.svc.cluster.local:8765
+            - name: ANKI_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes
+                  key: ANKI_API_TOKEN
+                  optional: true
             # Reuse existing Hermes Bitwarden secrets (no new BSM items needed):
             - name: OPENCODE_API_KEY
               valueFrom:

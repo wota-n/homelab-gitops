@@ -69,6 +69,10 @@ spec:
         # In-cluster Signal daemon HTTP JSON-RPC + SSE endpoint (ClusterIP-only).
         - name: SIGNAL_HTTP_URL
           value: http://signal-cli.hermes.svc.cluster.local:8080
+        # Headless Anki API (manga-anki-flashcards skill); ANKI_API_TOKEN comes
+        # from the `hermes` secret via envFrom below.
+        - name: ANKI_API_URL
+          value: http://anki.anki.svc.cluster.local:8765
         # Reuse existing Google AI Studio key from opencode-media for Hermes Gemini provider.
         - name: GEMINI_API_KEY
           valueFrom:

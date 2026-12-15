@@ -51,6 +51,15 @@ spec:
               value: UTC
             - name: TERM
               value: xterm-256color
+            # Headless Anki API (manga-anki-flashcards skill).
+            - name: ANKI_API_URL
+              value: http://anki.anki.svc.cluster.local:8765
+            - name: ANKI_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes
+                  key: ANKI_API_TOKEN
+                  optional: true
             # Scoped Cloudflare R2 credentials for ephemeral presigned downloads
             # under tmp-exports/ (deliberately excludes RESTIC_PASSWORD).
             - name: R2_ACCESS_KEY_ID
