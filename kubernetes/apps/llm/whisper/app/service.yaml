@@ -1,0 +1,17 @@
+---
+# Cluster-internal whisper.cpp HTTP inference service for agents (audio alignment & verification).
+# ClusterIP-only: never exposed on LAN or internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: whisper
+  labels:
+    k8s-app: whisper
+spec:
+  type: ClusterIP
+  selector:
+    k8s-app: whisper
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

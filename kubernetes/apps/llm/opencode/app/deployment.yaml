@@ -76,6 +76,9 @@ spec:
             # Headless Anki API (manga-anki-flashcards skill).
             - name: ANKI_API_URL
               value: http://anki.anki.svc.cluster.local:8765
+            # Standalone whisper.cpp HTTP inference server (audio alignment/ASR).
+            - name: WHISPER_API_URL
+              value: http://whisper.hermes.svc.cluster.local:8080
             - name: ANKI_API_TOKEN
               valueFrom:
                 secretKeyRef:

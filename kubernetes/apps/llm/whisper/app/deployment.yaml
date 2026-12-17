@@ -1,0 +1,69 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whisper
+  labels:
+    k8s-app: whisper
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: whisper
+  template:
+    metadata:
+      labels:
+        k8s-app: whisper
+    spec:
+      containers:
+        - name: whisper
+          image: ghcr.io/ggml-org/whisper.cpp:main@sha256:792d6a6130fab3d39f35a0a483a64dd0c574677fd35fa60bc583eb2038a8c628
+          imagePullPolicy: IfNotPresent
+          command: ["whisper-server"]
+          args:
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - -m
+            - /shared/_tools/whisper/ggml-small.bin
+            - -t
+            - "4"
+            - --convert
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              cpu: "3"
+              memory: 1536Mi
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+      volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: shared
