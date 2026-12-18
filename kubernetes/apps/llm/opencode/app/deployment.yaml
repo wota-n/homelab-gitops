@@ -57,7 +57,7 @@ spec:
             - /bin/sh
             - -c
             - |
-              apk add --no-cache ffmpeg git >/dev/null 2>&1 || true
+              apk add --no-cache ffmpeg git jq yt-dlp >/dev/null 2>&1 || true
               exec /usr/local/bin/opencode serve --hostname 0.0.0.0 --port 4096
           workingDir: /workspace
           env:

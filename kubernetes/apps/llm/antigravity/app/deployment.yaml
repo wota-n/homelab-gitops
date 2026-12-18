@@ -25,10 +25,20 @@ spec:
         - name: shared-perms
           image: docker.io/library/python:3.13-bookworm
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-c", "chmod 0777 /shared && mkdir -p /data/.gemini/config"]
+          command: ["/bin/sh", "-c", "chmod 0777 /shared && mkdir -p /data/.gemini/config /data/.local/bin"]
           volumeMounts:
             - name: shared
               mountPath: /shared
+            - name: data
+              mountPath: /data
+        - name: install-uv
+          image: ghcr.io/astral-sh/uv:0.7.12-debian-slim
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - mkdir -p /data/.local/bin && [ -x /data/.local/bin/uv ] || cp "$(command -v uv)" /data/.local/bin/uv
+          volumeMounts:
             - name: data
               mountPath: /data
       containers:
@@ -54,6 +64,9 @@ spec:
             # Headless Anki API (manga-anki-flashcards skill).
             - name: ANKI_API_URL
               value: http://anki.anki.svc.cluster.local:8765
+            # Standalone whisper.cpp HTTP inference server (audio alignment/ASR).
+            - name: WHISPER_API_URL
+              value: http://whisper.hermes.svc.cluster.local:8080
             - name: ANKI_API_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -92,7 +105,7 @@ spec:
               memory: 256Mi
             limits:
               cpu: "2"
-              memory: 1Gi
+              memory: 2Gi
           volumeMounts:
             - name: shared
               mountPath: /shared

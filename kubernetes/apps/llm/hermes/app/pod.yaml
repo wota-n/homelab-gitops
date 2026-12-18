@@ -26,10 +26,28 @@ spec:
     - name: shared-perms
       image: docker.io/nousresearch/hermes-agent:v2026.9.24@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7
       imagePullPolicy: IfNotPresent
-      command: ["/bin/sh", "-c", "chmod 0777 /shared"]
+      command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          chmod 0777 /shared
+          mkdir -p /opt/data/.local/bin
+          if [ ! -x /opt/data/.local/bin/jq ]; then
+            curl -fsSL https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64 -o /tmp/jq
+            echo "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5  /tmp/jq" | sha256sum -c -
+            mv /tmp/jq /opt/data/.local/bin/jq
+            chmod 0755 /opt/data/.local/bin/jq
+          fi
+          if ! /opt/data/.local/bin/yt-dlp --version >/dev/null 2>&1; then
+            UV_CACHE_DIR=/tmp/uv-cache UV_TOOL_DIR=/opt/data/.local/share/uv/tools UV_TOOL_BIN_DIR=/opt/data/.local/bin /usr/local/bin/uv tool install --force yt-dlp
+          fi
+          chown -R 10000:10000 /opt/data/.local
       volumeMounts:
         - name: shared
           mountPath: /shared
+        - name: data
+          mountPath: /opt/data
   containers:
     - name: hermes
       # Pinned stable-channel tag + multi-arch index digest (== v2026.9.24).
@@ -73,6 +91,9 @@ spec:
         # from the `hermes` secret via envFrom below.
         - name: ANKI_API_URL
           value: http://anki.anki.svc.cluster.local:8765
+        # Standalone whisper.cpp HTTP inference server (audio alignment/ASR).
+        - name: WHISPER_API_URL
+          value: http://whisper.hermes.svc.cluster.local:8080
         # Reuse existing Google AI Studio key from opencode-media for Hermes Gemini provider.
         - name: GEMINI_API_KEY
           valueFrom:
@@ -156,6 +177,9 @@ spec:
           mountPath: /shared
         - name: data
           mountPath: /opt/data
+        - name: media
+          mountPath: /media
+          readOnly: true
   volumes:
     - name: shared
       persistentVolumeClaim:
@@ -163,3 +187,7 @@ spec:
     - name: data
       persistentVolumeClaim:
         claimName: hermes
+    - name: media
+      hostPath:
+        path: /var/mnt/local-hostpath/pvc-29b29c54-96f9-4ae0-9dce-fdc6dc1f914a_media_media-data/media
+        type: Directory
