@@ -22,7 +22,7 @@ spec:
         - notification-controller
       sync:
         kind: GitRepository
-        url: "https://github.com/wota-n/homek8s.git"
+        url: "https://github.com/wota-n/homelab-gitops.git"
         ref: "refs/heads/main"
         path: kubernetes/flux/cluster
       commonMetadata:

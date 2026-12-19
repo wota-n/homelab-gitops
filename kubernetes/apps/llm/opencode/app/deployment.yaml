@@ -169,7 +169,7 @@ spec:
               mountPath: /data/.config/opencode/opencode.json
               subPath: opencode.json
               readOnly: true
-            - name: config
+            - name: agents
               mountPath: /workspace/AGENTS.md
               subPath: AGENTS.md
               readOnly: true
@@ -191,6 +191,9 @@ spec:
         - name: config
           configMap:
             name: opencode-config
+        - name: agents
+          configMap:
+            name: opencode-agents
         - name: media
           hostPath:
             path: /var/mnt/local-hostpath/pvc-29b29c54-96f9-4ae0-9dce-fdc6dc1f914a_media_media-data/media

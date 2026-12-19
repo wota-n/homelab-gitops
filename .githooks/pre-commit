@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Guardrail: prevent committing plaintext agent prompts, skill configs, or
+# custom app source code into this public GitOps repository.
+STAGED="$(git diff --cached --name-only --diff-filter=ACM)"
+[ -z "$STAGED" ] && exit 0
+
+FAIL=0
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  case "$f" in
+    *.sops.yaml|*.sops.yml|.githooks/*|.gitignore) continue ;;
+  esac
+
+  # Block raw app source files inside public k8s manifests for anki/llm
+  case "$f" in
+    kubernetes/apps/anki/*.py|kubernetes/apps/anki/*/*.py|kubernetes/apps/anki/*/*/*.py|kubernetes/apps/anki/*/*/*/*.py|\
+    kubernetes/apps/llm/*.py|kubernetes/apps/llm/*/*.py|kubernetes/apps/llm/*/*/*.py|kubernetes/apps/llm/*/*/*/*.py)
+      echo "ERROR: refusing to commit plaintext Python source under $f — package into a private Forgejo repo + Zot image." >&2
+      FAIL=1
+      ;;
+  esac
+
+  # Block plaintext agent prompts / skill registries embedded in ConfigMaps or YAML
+  case "$f" in
+    *.yaml|*.yml)
+      if grep -Eq '^[[:space:]]*(AGENTS\.md|GEMINI\.md|CLAUDE\.md|SOUL\.md|skills\.json):' "$f"; then
+        echo "ERROR: plaintext agent prompt/config key detected in $f — encrypt with SOPS as *.sops.yaml." >&2
+        FAIL=1
+      fi
+      ;;
+  esac
+done <<< "$STAGED"
+
+if [ "$FAIL" -ne 0 ]; then
+  echo "Commit blocked by .githooks/pre-commit guardrail." >&2
+  exit 1
+fi

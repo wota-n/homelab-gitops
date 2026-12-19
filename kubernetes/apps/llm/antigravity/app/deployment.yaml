@@ -127,7 +127,7 @@ spec:
               mountPath: /opt/antigravity/entrypoint.sh
               subPath: entrypoint.sh
               readOnly: true
-            - name: config
+            - name: agents
               mountPath: /data/.gemini/config/GEMINI.md
               subPath: AGENTS.md
               readOnly: true
@@ -147,6 +147,9 @@ spec:
         - name: config
           configMap:
             name: antigravity-config
+        - name: agents
+          configMap:
+            name: antigravity-agents
         - name: media
           hostPath:
             path: /var/mnt/local-hostpath/pvc-29b29c54-96f9-4ae0-9dce-fdc6dc1f914a_media_media-data/media

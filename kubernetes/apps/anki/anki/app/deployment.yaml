@@ -19,73 +19,13 @@ spec:
       labels:
         k8s-app: anki
     spec:
-      initContainers:
-        - name: install-uv
-          image: ghcr.io/astral-sh/uv:0.7.12-debian-slim
-          imagePullPolicy: IfNotPresent
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-              mkdir -p /data/.local/bin
-              cp "$(command -v uv)" /data/.local/bin/uv
-              chmod 0755 /data/.local/bin/uv
-              /data/.local/bin/uv --version
-          volumeMounts:
-            - name: data
-              mountPath: /data
-            - name: app-code
-              mountPath: /app
-              readOnly: true
-        - name: install-venv
-          image: docker.io/library/python:3.13.5-slim-bookworm
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: HOME
-              value: /tmp
-            - name: UV_CACHE_DIR
-              value: /data/.cache/uv
-            - name: UV_LINK_MODE
-              value: copy
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-              REQ_HASH="$(sha256sum /app/requirements.txt | cut -d' ' -f1)"
-              STORED_HASH="$(cat /data/.venv/.req-hash 2>/dev/null || echo none)"
-              if [ ! -x /data/.venv/bin/python ] || [ "${REQ_HASH}" != "${STORED_HASH}" ]; then
-                  echo "bootstrapping venv (req ${REQ_HASH} != stored ${STORED_HASH})"
-                  rm -rf /data/.venv
-                  mkdir -p /data/.venv
-                  /data/.local/bin/uv venv /data/.venv
-                  /data/.local/bin/uv pip install --python /data/.venv/bin/python -r /app/requirements.txt
-                  echo "${REQ_HASH}" > /data/.venv/.req-hash
-              else
-                  echo "venv up to date (${REQ_HASH})"
-              fi
-              mkdir -p /data/anki
-          volumeMounts:
-            - name: data
-              mountPath: /data
-            - name: app-code
-              mountPath: /app
-              readOnly: true
+      imagePullSecrets:
+        - name: zot-pull
       containers:
         - name: anki
-          image: docker.io/library/python:3.13.5-slim-bookworm
+          image: registry.${SECRET_DOMAIN}/homek8s/anki-sync-api:1.0.0@sha256:b77e82165e35c7733394c98f76879bbc66dcb70564e24486c569443bd837beee
           imagePullPolicy: IfNotPresent
-          command:
-            - /data/.venv/bin/uvicorn
-            - server:app
-            - --host
-            - 0.0.0.0
-            - --port
-            - "8765"
           env:
-            - name: PYTHONPATH
-              value: /app
             - name: ANKI_DATA_DIR
               value: /data/anki
             - name: PYTHONDONTWRITEBYTECODE
@@ -128,13 +68,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
-            - name: app-code
-              mountPath: /app
-              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: anki-data
-        - name: app-code
-          configMap:
-            name: anki-app

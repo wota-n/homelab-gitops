@@ -12,6 +12,7 @@
 /nodes.yaml
 # Kubernetes
 kubeconfig
+kubeconfig.bak-*
 talosconfig
 # Misc.
 .private/
@@ -22,4 +23,7 @@ Thumbs.db
 # Agent context — local-only: these carry the real domain and the local
 # username, which no committed file contains (manifests use ${SECRET_DOMAIN}).
 AGENTS.md
+GEMINI.md
+CLAUDE.md
+SOUL.md
 .agents/
