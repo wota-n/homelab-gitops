@@ -23,7 +23,7 @@ spec:
         - name: zot-pull
       containers:
         - name: anki
-          image: registry.${SECRET_DOMAIN}/homek8s/anki-sync-api:1.0.0@sha256:b77e82165e35c7733394c98f76879bbc66dcb70564e24486c569443bd837beee
+          image: registry.${SECRET_DOMAIN}/homek8s/anki-sync-api:1.1.0@sha256:c66b7fccd46c304ea6e46cd03e3abd6316a81c2bc75951465c105e55cc6324bc
           imagePullPolicy: IfNotPresent
           env:
             - name: ANKI_DATA_DIR

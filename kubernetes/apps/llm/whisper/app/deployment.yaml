@@ -31,6 +31,8 @@ spec:
             - /shared/_tools/whisper/ggml-small.bin
             - -t
             - "4"
+            - --dtw
+            - small
             - --convert
           ports:
             - name: http
