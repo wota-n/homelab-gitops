@@ -35,9 +35,9 @@ spec:
             # enabling Intel i915 QSV hardware transcoding with ZERO privileges.
             resources:
               requests:
-                squat.ai/dri: 1
+                devic.es/dri: 1
               limits:
-                squat.ai/dri: 1
+                devic.es/dri: 1
     defaultPodOptions:
       automountServiceAccountToken: false
       securityContext:

@@ -1,5 +1,5 @@
 ---
-# Exposes /dev/dri/renderD128 as extended resource `squat.ai/dri` via kubelet's
+# Exposes /dev/dri/renderD128 as extended resource `devic.es/dri` via kubelet's
 # Device Plugin API so workloads like Jellyfin get Intel i915 QSV hardware
 # transcoding WITHOUT `privileged: true` or hostPath mounts (containerd adds
 # only major:226 renderD128 to the container's cgroup device allowlist).
