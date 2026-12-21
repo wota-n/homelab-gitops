@@ -23,6 +23,8 @@ spec:
         k8s-app: mongo
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: mongo
           image: docker.io/mongodb/mongodb-community-server:latest@sha256:394eae47e38bf86d4191b86e018d9fca9b7521f2207dd90c7737f5ff419846a4
@@ -41,8 +43,7 @@ spec:
                 name: mongo
           volumeMounts:
             - name: data
-              mountPath: /data/db
-              subPath: db
+              mountPath: /data
             - name: ensure-user
               mountPath: /hooks
               readOnly: true
