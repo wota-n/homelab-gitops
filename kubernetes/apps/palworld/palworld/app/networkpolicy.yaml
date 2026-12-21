@@ -1,0 +1,44 @@
+---
+# Isolate the internet-exposed Palworld game server: accept only UDP game/query
+# traffic (no RCON 25575) and allow egress only to CoreDNS + public internet
+# (SteamCMD update_on_boot), blocking all cluster pods, services, and LAN IPs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: palworld
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: palworld-server
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: UDP
+          port: 8211
+        - protocol: UDP
+          port: 27015
+  egress:
+    # DNS resolution via in-cluster CoreDNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Public internet only (SteamCMD updates); blocks all RFC1918 & link-local.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16

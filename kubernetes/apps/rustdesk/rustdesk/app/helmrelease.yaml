@@ -19,10 +19,15 @@ spec:
       repository: rustdesk/rustdesk-server
       tag: "1.1.16"
 
-    # Expose hbbs/hbbr as LoadBalancer services (Cilium L2 announcement).
-    # Clients connect to <IP>:21116 (ID) and <IP>:21117 (relay).
+    # Retired/disabled for now without deleting manifests or the data PVC.
+    # To re-enable: set replicaCount: 1 and loadBalancer.enabled: true (and
+    # pass `-k _` to hbbs/hbbr if exposing to WAN).
+    replicaCount: 0
+
+    # Disabled while retired so Cilium releases the L2 LoadBalancer VIPs
+    # (192.168.1.164 / .165) and no ports remain exposed on LAN/WAN.
     loadBalancer:
-      enabled: true
+      enabled: false
 
     persistence:
       enabled: true
@@ -31,10 +36,9 @@ spec:
       # Directly use the StorageClass provided by local-path-provisioner (NVMe raw volume).
       storageClass: local-path
 
-    # Post-install hook that prints the generated Ed25519 encryption key so
-    # it can be copied into your RustDesk client. Safe to disable later.
+    # Disabled while retired so no post-upgrade hook Job runs.
     keyExtraction:
-      enabled: true
+      enabled: false
 
     # Bitwarden Secrets Manager integration is optional and off by default.
     bitwarden:

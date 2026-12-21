@@ -5,3 +5,4 @@ resources:
   - ./helmchart.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./networkpolicy.yaml

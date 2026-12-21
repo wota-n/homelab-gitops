@@ -1,0 +1,112 @@
+---
+# Restrict the internet-exposed opencode pod to only the cluster services it
+# genuinely uses, blocking lateral movement to signal-cli, hermes, mongo,
+# bitwarden-sdk-server, forgejo, zot, the Kubernetes API, and LAN hosts.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opencode
+spec:
+  podSelector:
+    matchLabels:
+      k8s-app: opencode
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only accept HTTP traffic from Envoy Gateway proxy pods.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+      ports:
+        - protocol: TCP
+          port: 4096
+  egress:
+    # DNS resolution via in-cluster CoreDNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Whisper ASR HTTP service (same namespace).
+    - to:
+        - podSelector:
+            matchLabels:
+              k8s-app: whisper
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Headless Anki sync API.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: anki
+          podSelector:
+            matchLabels:
+              k8s-app: anki
+      ports:
+        - protocol: TCP
+          port: 8765
+    # Media stack APIs used by opencode skills (excludes prowlarr/qbittorrent).
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarr
+      ports:
+        - protocol: TCP
+          port: 8989
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: radarr
+      ports:
+        - protocol: TCP
+          port: 7878
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bazarr
+      ports:
+        - protocol: TCP
+          port: 6767
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jellyfin
+      ports:
+        - protocol: TCP
+          port: 8096
+    # Public internet only (LLM APIs, Cloudflare R2, apk/PyPI/yt-dlp).
+    # Blocks all pod/service CIDRs (10.42/10.43), LAN (192.168.1.0/24), and node IPs.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
