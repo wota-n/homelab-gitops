@@ -1,16 +1,12 @@
 #!/bin/sh
-# Ensure the MongoDB application user exists and matches the current
-# MONGODB_PASSWORD from the ESO-owned Secret.
+# Ensure the MongoDB application user exists and can authenticate under --auth.
 #
-# Why this exists: the image entrypoint provisions this user ONLY when
-# /data/db is empty. A local-path PVC reclaim can leave a dirty volume behind,
-# and any later wipe of the volume drops the user again — leaving the bot
-# crash-looping on UserNotFound / AuthenticationFailed until someone runs
-# mongosh by hand. As a postStart hook this runs on EVERY container start, so
-# the credential self-heals.
+# On an existing PVC where the user already exists, verify authenticated login
+# first (unauthenticated user management is refused once --auth is enabled).
+# On a fresh/wiped PVC with zero users, MongoDB's localhost exception allows
+# creating the initial user from localhost, then verifies authenticated login.
 #
-# The password is read from the container's own env and expanded inside the
-# pod, so it never appears in a command line or in a transcript.
+# Values come from container env vars, never command lines, so no secret is echoed.
 set -eu
 
 echo "ensure-user: waiting for mongod to accept connections"
@@ -30,9 +26,15 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-# Idempotent: branch on whether the user survived, since a re-provisioned
-# volume has none and updateUser then fails with "User <u>@<db> not found".
-# Values come from process.env so nothing is interpolated into the JS source.
+# Fast path: existing PVC where user & password already match under --auth.
+if mongosh "$MONGODB_DB" -u "$MONGODB_USERNAME" -p "$MONGODB_PASSWORD" \
+    --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+  echo "ensure-user: auth OK for ${MONGODB_USERNAME}@${MONGODB_DB}"
+  exit 0
+fi
+
+# Bootstrap path: fresh/wiped PVC with zero users (localhost exception).
+echo "ensure-user: attempting first-user bootstrap via localhost exception"
 mongosh "$MONGODB_DB" --quiet --eval '
   const user = process.env.MONGODB_USERNAME;
   const pwd = process.env.MONGODB_PASSWORD;

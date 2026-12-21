@@ -8,5 +8,6 @@ configMapGenerator:
 resources:
   - ./externalsecret.yaml
   - ./pvc.yaml
-  - ./pod.yaml
+  - ./deployment.yaml
   - ./service.yaml
+  - ./networkpolicy.yaml

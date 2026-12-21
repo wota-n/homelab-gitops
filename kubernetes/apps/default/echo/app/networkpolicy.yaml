@@ -1,6 +1,6 @@
 ---
-# Isolate the internet-exposed echo pod: allow HTTP ingress only from
-# envoy-external and Prometheus scraping, and deny all outbound egress.
+# Isolate the echo pod: allow HTTP ingress only from envoy-internal and
+# Prometheus scraping, and deny all outbound egress.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -19,7 +19,7 @@ spec:
               kubernetes.io/metadata.name: network
           podSelector:
             matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: envoy-external
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: observability

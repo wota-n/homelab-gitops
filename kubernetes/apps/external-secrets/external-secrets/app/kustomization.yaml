@@ -12,3 +12,4 @@ resources:
   - ./clustersecretstore.yaml
   - ./secret.sops.yaml
   - ./externalsecret.yaml
+  - ./networkpolicy.yaml

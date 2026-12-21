@@ -1,0 +1,67 @@
+---
+# MongoDB Community server (Deployment with --auth enforced).
+# Converted from a bare Pod so node shutdowns self-heal and Stakater Reloader
+# can roll the pod when credentials change.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo
+  labels:
+    k8s-app: mongo
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: mongo
+  template:
+    metadata:
+      labels:
+        k8s-app: mongo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mongo
+          image: docker.io/mongodb/mongodb-community-server:latest@sha256:394eae47e38bf86d4191b86e018d9fca9b7521f2207dd90c7737f5ff419846a4
+          imagePullPolicy: IfNotPresent
+          args:
+            - mongod
+            - --auth
+            - --bind_ip_all
+          env:
+            - name: MONGODB_USERNAME
+              value: vocard
+            - name: MONGODB_DB
+              value: vocard
+          envFrom:
+            - secretRef:
+                name: mongo
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: ensure-user
+              mountPath: /hooks
+              readOnly: true
+          lifecycle:
+            postStart:
+              exec:
+                command: ["sh", "/hooks/ensure-user.sh"]
+          startupProbe:
+            tcpSocket:
+              port: mongo
+            timeoutSeconds: 60
+            periodSeconds: 15
+            failureThreshold: 20
+          ports:
+            - name: mongo
+              containerPort: 27017
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mongo2
+        - name: ensure-user
+          configMap:
+            name: mongo-ensure-user

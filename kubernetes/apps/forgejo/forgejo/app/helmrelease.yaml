@@ -48,6 +48,10 @@ spec:
         # Documented production-ready single-pod setting (no external deps).
         indexer:
           REPO_INDEXER_ENABLED: true
+        # Close LAN self-registration and unauthenticated user/API enumeration.
+        service:
+          DISABLE_REGISTRATION: true
+          REQUIRE_SIGNIN_VIEW: true
         server:
           # ROOT_URL is what the UI shows in clone links; DOMAIN feeds it. Both are
           # needed — ROOT_URL alone leaves DOMAIN at git.example.com.
