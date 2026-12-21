@@ -1,10 +1,12 @@
 #!/bin/sh
 # Ensure the MongoDB application user exists and can authenticate under --auth.
 #
-# On an existing PVC where the user already exists, verify authenticated login
-# first (unauthenticated user management is refused once --auth is enabled).
-# On a fresh/wiped PVC with zero users, MongoDB's localhost exception allows
-# creating the initial user from localhost, then verifies authenticated login.
+# 1. Fast path (existing PVC): verify authenticated login to $MONGODB_DB.
+# 2. Bootstrap path (fresh/empty PVC under --auth): MongoDB's localhost
+#    exception permits ONLY creating the first user in the `admin` database
+#    (never `usersInfo`/`getUser`). Create the admin root user, authenticate as
+#    it, and then create/update the application user in $MONGODB_DB so the
+#    vocard URI (`mongodb://vocard:...@mongo.vocard.svc:27017/vocard`) works.
 #
 # Values come from container env vars, never command lines, so no secret is echoed.
 set -eu
@@ -26,26 +28,39 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-# Fast path: existing PVC where user & password already match under --auth.
+# Fast path: existing PVC where app user & password already match under --auth.
 if mongosh "$MONGODB_DB" -u "$MONGODB_USERNAME" -p "$MONGODB_PASSWORD" \
     --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
   echo "ensure-user: auth OK for ${MONGODB_USERNAME}@${MONGODB_DB}"
   exit 0
 fi
 
-# Bootstrap path: fresh/wiped PVC with zero users (localhost exception).
-echo "ensure-user: attempting first-user bootstrap via localhost exception"
-mongosh "$MONGODB_DB" --quiet --eval '
+# Bootstrap step 1: create admin root user via localhost exception if missing.
+if ! mongosh admin -u "$MONGODB_USERNAME" -p "$MONGODB_PASSWORD" \
+    --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+  echo "ensure-user: bootstrapping admin root user via localhost exception"
+  mongosh admin --quiet --eval '
+    db.createUser({
+      user: process.env.MONGODB_USERNAME,
+      pwd: process.env.MONGODB_PASSWORD,
+      roles: [{ role: "root", db: "admin" }],
+    });
+  '
+fi
+
+# Bootstrap step 2: authenticate as admin root and ensure app-db user exists.
+echo "ensure-user: ensuring ${MONGODB_USERNAME}@${MONGODB_DB}"
+mongosh admin -u "$MONGODB_USERNAME" -p "$MONGODB_PASSWORD" --quiet --eval '
+  const appDb = db.getSiblingDB(process.env.MONGODB_DB);
   const user = process.env.MONGODB_USERNAME;
   const pwd = process.env.MONGODB_PASSWORD;
-  const dbName = process.env.MONGODB_DB;
   const roles = [{ role: "root", db: "admin" }];
-  if (db.getUser(user) !== null) {
-    db.updateUser(user, { pwd: pwd, roles: roles });
-    print("ensure-user: updated " + user + "@" + dbName);
+  if (appDb.getUser(user) !== null) {
+    appDb.updateUser(user, { pwd: pwd, roles: roles });
+    print("ensure-user: updated " + user + "@" + process.env.MONGODB_DB);
   } else {
-    db.createUser({ user: user, pwd: pwd, roles: roles });
-    print("ensure-user: created " + user + "@" + dbName);
+    appDb.createUser({ user: user, pwd: pwd, roles: roles });
+    print("ensure-user: created " + user + "@" + process.env.MONGODB_DB);
   }
 '
 

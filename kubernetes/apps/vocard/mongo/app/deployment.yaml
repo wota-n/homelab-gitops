@@ -41,7 +41,8 @@ spec:
                 name: mongo
           volumeMounts:
             - name: data
-              mountPath: /data
+              mountPath: /data/db
+              subPath: db
             - name: ensure-user
               mountPath: /hooks
               readOnly: true
