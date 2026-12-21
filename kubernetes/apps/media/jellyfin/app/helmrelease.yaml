@@ -27,15 +27,19 @@ spec:
             securityContext:
               runAsUser: 1000
               runAsGroup: 1000
-              # QSV needs this. Proven in-cluster with two throwaway pods at the
-              # SAME uid 1000: without privileged, init_hw_device qsv fails
-              # "Generic error in an external library"; with it, h264_qsv runs
-              # 10.7x realtime. So it is a capability the i915 render node
-              # requires, NOT a uid/permission problem — renderD128 is already
-              # crw-rw-rw-. Scoped to exactly this one container; nothing else
-              # in the stack gets it.
-              privileged: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            # Request /dev/dri/renderD128 via generic-device-plugin (kube-system)
+            # so containerd adds ONLY renderD128 to the cgroup device allowlist —
+            # enabling Intel i915 QSV hardware transcoding with ZERO privileges.
+            resources:
+              requests:
+                squat.ai/dri: 1
+              limits:
+                squat.ai/dri: 1
     defaultPodOptions:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -78,18 +82,3 @@ spec:
         existingClaim: media-data
         globalMounts:
           - path: /data
-      # /dev/dri for QSV hardware transcoding. app-template 4.4.0 and 5.2.1 both
-      # REJECT a `devices:` key (schema: additionalProperties not allowed) —
-      # verified against the values.schema.json, not guessed. A hostPath
-      # persistence item is the supported way to get a host path into the pod.
-      #
-      # QSV VERIFIED working on this N200 (i915, PCI 8086:46D1):
-      #   h264_qsv 1080p 5.35x realtime, hevc_qsv 1080p 2.18x, hevc_qsv 2160p 0.86x
-      # VAAPI does NOT work: the image ships no /usr/lib/x86_64-linux-gnu/dri
-      # driver userspace, so VAAPI reports "No VA display found for device".
-      # Configure Jellyfin for QSV, never VAAPI.
-      dri:
-        enabled: true
-        type: hostPath
-        hostPath: /dev/dri
-        hostPathType: Directory
