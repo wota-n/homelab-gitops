@@ -9,4 +9,6 @@ resources:
   - ./deployment.yaml
   - ./service.yaml
   - ./httproute.yaml
+  - ./basic-auth-externalsecret.yaml
+  - ./securitypolicy.yaml
   - ./networkpolicy.yaml

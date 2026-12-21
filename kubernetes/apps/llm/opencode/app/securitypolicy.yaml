@@ -1,0 +1,16 @@
+---
+# Edge Basic Auth enforcement at Envoy Gateway in front of opencode.
+# Rejects unauthenticated requests (including WebSockets / arbitrary routes)
+# at Envoy before they ever hit the opencode container.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: opencode-basic-auth
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: opencode
+  basicAuth:
+    users:
+      name: opencode-basic-auth
