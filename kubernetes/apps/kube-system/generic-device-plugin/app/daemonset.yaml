@@ -60,13 +60,13 @@ spec:
           volumeMounts:
             - name: device-plugin
               mountPath: /var/lib/kubelet/device-plugins
-            - name: dev
-              mountPath: /dev
+            - name: dev-dri
+              mountPath: /dev/dri
               readOnly: true
       volumes:
         - name: device-plugin
           hostPath:
             path: /var/lib/kubelet/device-plugins
-        - name: dev
+        - name: dev-dri
           hostPath:
-            path: /dev
+            path: /dev/dri
