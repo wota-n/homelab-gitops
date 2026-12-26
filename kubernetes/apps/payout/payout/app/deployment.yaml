@@ -23,7 +23,7 @@ spec:
         - name: zot-pull
       containers:
         - name: payout
-          image: registry.${SECRET_DOMAIN}/homek8s/hostplatform-payout:0.2.3@sha256:b9fc52cc70ae1cb1cdd0e5222e4634d6ffc0beba457374593d88c189ae56599e
+          image: registry.${SECRET_DOMAIN}/homek8s/hostplatform-payout:0.2.4@sha256:b28601ef74f095c4cb24d0182afdea09d17720e883088304854a786e25fc964e
           imagePullPolicy: IfNotPresent
           env:
             - name: DATA_DIR
