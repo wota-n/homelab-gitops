@@ -1,0 +1,58 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uc-stats
+spec:
+  schedule: "0 7 * * *"
+  timeZone: "Asia/Kuala_Lumpur"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 5400
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          priorityClassName: batch-low
+          imagePullSecrets:
+            - name: zot-pull
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+            - name: uc-stats
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.0@sha256:eceb77e8eceff8b1bb5984e0821750338b481a48e47300c752a612f408798a88
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: DATA_DIR
+                  value: /data
+                - name: JITTER_MAX_MIN
+                  value: "120"
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1280Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: dshm
+                  mountPath: /dev/shm
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: uc-stats-data
+            - name: dshm
+              emptyDir:
+                medium: Memory
+                sizeLimit: 256Mi

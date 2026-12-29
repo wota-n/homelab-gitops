@@ -1,0 +1,9 @@
+---
+# Low-priority class for evict-first batch workloads (cron scrapers, syncs).
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: batch-low
+value: -100
+globalDefault: false
+description: "Low-priority batch jobs: evicted first under node pressure."
