@@ -25,10 +25,17 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             fsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: uc-stats
               image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.0@sha256:eceb77e8eceff8b1bb5984e0821750338b481a48e47300c752a612f408798a88
               imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
               env:
                 - name: DATA_DIR
                   value: /data
