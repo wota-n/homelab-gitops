@@ -30,7 +30,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: uc-stats
-              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.5@sha256:42c172e4089e15015cb821b89e81848f9742dd73d6358f11621e949ac99be7f2
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.6@sha256:de9156aa401ab28920c845b1e21a2dd503588bfa09dbb4506816580bda3ce5fc
               imagePullPolicy: IfNotPresent
               securityContext:
                 allowPrivilegeEscalation: false
@@ -43,6 +43,11 @@ spec:
                   value: "120"
                 - name: PYTHONUNBUFFERED
                   value: "1"
+                - name: SIGNAL_ACCOUNT
+                  valueFrom:
+                    secretKeyRef:
+                      name: opencode-api
+                      key: SIGNAL_ACCOUNT
               resources:
                 requests:
                   cpu: 100m

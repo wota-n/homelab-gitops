@@ -21,6 +21,14 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # uc-stats jobs alert the owner via signal-cli on mismatch/fatal failure.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: stats
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
     - to:
         - namespaceSelector:
