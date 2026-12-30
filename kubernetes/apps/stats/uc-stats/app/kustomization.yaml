@@ -5,5 +5,7 @@ namespace: stats
 resources:
   - ./zot-pull-secret.yaml
   - ./priorityclass.yaml
+  - ./externalsecret-opencode.yaml
   - ./pvc.yaml
   - ./cronjob.yaml
+  - ./cronjob-weekly.yaml

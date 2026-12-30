@@ -26,6 +26,14 @@ spec:
       ports:
         - protocol: TCP
           port: 4096
+    # Weekly uc-stats cross-check job (stats ns) posts prompts here.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: stats
+      ports:
+        - protocol: TCP
+          port: 4096
   egress:
     # DNS resolution via in-cluster CoreDNS.
     - to:

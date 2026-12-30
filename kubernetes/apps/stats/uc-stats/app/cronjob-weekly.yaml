@@ -1,0 +1,66 @@
+---
+# Weekly independent cross-check: asks the in-cluster opencode endpoint (hy4)
+# to re-fetch the three PropertyGuru SRPs and compares its live resultCounts
+# against the daily job's latest run. Runs fully in-cluster — no desktop needed.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uc-stats-weekly-check
+spec:
+  schedule: "30 9 * * 1"
+  timeZone: "Asia/Kuala_Lumpur"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          restartPolicy: Never
+          priorityClassName: batch-low
+          imagePullSecrets:
+            - name: zot-pull
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: uc-weekly-check
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.4@sha256:0dff4cc2a99dd4b2e7bc97b4338f891137c96dc167dc7bb5ae521375d24d83cb
+              imagePullPolicy: IfNotPresent
+              command: ["python", "weekly_check.py"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: DATA_DIR
+                  value: /data
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+                - name: OPENCODE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: opencode-api
+                      key: OPENCODE_PASSWORD
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: uc-stats-data
