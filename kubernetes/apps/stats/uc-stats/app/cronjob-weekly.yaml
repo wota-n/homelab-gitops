@@ -33,7 +33,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: uc-weekly-check
-              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.4@sha256:0dff4cc2a99dd4b2e7bc97b4338f891137c96dc167dc7bb5ae521375d24d83cb
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.5@sha256:42c172e4089e15015cb821b89e81848f9742dd73d6358f11621e949ac99be7f2
               imagePullPolicy: IfNotPresent
               command: ["python", "weekly_check.py"]
               securityContext:
