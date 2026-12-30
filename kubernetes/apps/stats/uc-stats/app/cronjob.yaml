@@ -30,7 +30,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: uc-stats
-              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.2@sha256:f4f8acbf9bf33ce115b73ca99bd7048f492308b588e44768f270bfbbf4db2530
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.3@sha256:ef2227e4034080c8b72b4b5f47e3d9ee8bed6881e294d3354bc089df5de92ea4
               imagePullPolicy: IfNotPresent
               securityContext:
                 allowPrivilegeEscalation: false
