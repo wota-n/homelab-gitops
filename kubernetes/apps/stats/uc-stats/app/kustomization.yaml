@@ -8,4 +8,3 @@ resources:
   - ./externalsecret-opencode.yaml
   - ./pvc.yaml
   - ./cronjob.yaml
-  - ./cronjob-weekly.yaml

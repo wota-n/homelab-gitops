@@ -30,7 +30,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: uc-stats
-              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.6@sha256:de9156aa401ab28920c845b1e21a2dd503588bfa09dbb4506816580bda3ce5fc
+              image: registry.${SECRET_DOMAIN}/homek8s/uc-stats:0.1.7@sha256:261074d110bde50e4bf984b0d211187d5c531e64a7b3a98a570996836c5bdc17
               imagePullPolicy: IfNotPresent
               securityContext:
                 allowPrivilegeEscalation: false
@@ -48,6 +48,11 @@ spec:
                     secretKeyRef:
                       name: opencode-api
                       key: SIGNAL_ACCOUNT
+                - name: OPENCODE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: opencode-api
+                      key: OPENCODE_PASSWORD
               resources:
                 requests:
                   cpu: 100m
