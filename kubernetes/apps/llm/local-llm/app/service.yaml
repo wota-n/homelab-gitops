@@ -1,0 +1,17 @@
+---
+# Cluster-internal llama.cpp OpenAI-compatible inference service for Hermes.
+# ClusterIP-only: never exposed on LAN or internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: local-llm
+  labels:
+    k8s-app: local-llm
+spec:
+  type: ClusterIP
+  selector:
+    k8s-app: local-llm
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

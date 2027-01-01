@@ -40,3 +40,39 @@ metadata:
   annotations:
     kubernetes.io/service-account.name: skill-sync
 type: kubernetes.io/service-account-token
+---
+# Least-privilege runtime identity for the `hermes` pod to toggle local-llm
+# when swapping between local-llm mode and game-server mode (e.g. Palworld).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hermes-runtime
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hermes-local-llm-toggle
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    resourceNames: ["local-llm"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+    resources: ["kustomizations"]
+    resourceNames: ["local-llm"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-local-llm-toggle
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-local-llm-toggle
+subjects:
+  - kind: ServiceAccount
+    name: hermes-runtime

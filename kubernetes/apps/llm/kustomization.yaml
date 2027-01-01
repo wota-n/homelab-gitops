@@ -11,6 +11,7 @@ resources:
   - ./namespace.yaml
   - ./antigravity/ks.yaml
   - ./hermes/ks.yaml
+  - ./local-llm/ks.yaml
   - ./opencode/ks.yaml
   - ./shared/ks.yaml
   - ./signal-cli/ks.yaml

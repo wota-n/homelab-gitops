@@ -1,0 +1,32 @@
+---
+# Least-privilege RBAC allowing the Hermes runtime pod to toggle Palworld on/off
+# (suspend/resume Flux HelmRelease + scale palworld-server Deployment 0 <-> 1).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hermes-game-toggle
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    resourceNames: ["palworld-server"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["helm.toolkit.fluxcd.io"]
+    resources: ["helmreleases"]
+    resourceNames: ["palworld"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-game-toggle
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-game-toggle
+subjects:
+  - kind: ServiceAccount
+    name: hermes-runtime
+    namespace: hermes

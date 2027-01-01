@@ -1,0 +1,89 @@
+---
+# Cluster-internal CPU llama-server serving an MoE model (Qwen3-30B-A3B UD-Q3_K_XL,
+# ~13.8 GB weights, 3B active params) for Hermes when game servers are scaled down.
+# Auto-sleeps after 5m idle (--sleep-idle-seconds 300) to release RAM between uses.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: local-llm
+  labels:
+    k8s-app: local-llm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      k8s-app: local-llm
+  template:
+    metadata:
+      labels:
+        k8s-app: local-llm
+    spec:
+      priorityClassName: batch-low
+      containers:
+        - name: llama-server
+          image: ghcr.io/ggml-org/llama.cpp:server@sha256:17947058a08f47da8934590ee3d75af399fc43c9d8a9df1ddcc93488b54edcb8
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LLAMA_CACHE
+              value: /models
+          args:
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - -hf
+            - unsloth/Qwen3-30B-A3B-GGUF:UD-Q3_K_XL
+            - --alias
+            - qwen3-30b-a3b
+            - -t
+            - "4"
+            - -c
+            - "32768"
+            - -ctk
+            - q8_0
+            - -ctv
+            - q8_0
+            - --jinja
+            - --sleep-idle-seconds
+            - "300"
+          ports:
+            - name: http
+              containerPort: 8080
+          # Generous startupProbe for first-boot 13.8 GB GGUF download + load (~15 min).
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 1Gi
+            limits:
+              cpu: "3800m"
+              memory: 18Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: local-llm-models

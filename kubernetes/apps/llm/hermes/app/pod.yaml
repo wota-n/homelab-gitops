@@ -17,6 +17,7 @@ metadata:
   labels:
     k8s-app: hermes
 spec:
+  serviceAccountName: hermes-runtime
   # Init container: opens /shared to all writers (both hermes and opencode run
   # as non-root-ish uids) so either can drop files for cross-pod exchange.
   # MUST use `command:` (not `args:`) — these go through the s6 entrypoint
@@ -94,6 +95,9 @@ spec:
         # Standalone whisper.cpp HTTP inference server (audio alignment/ASR).
         - name: WHISPER_API_URL
           value: http://whisper.hermes.svc.cluster.local:8080
+        # Cluster-internal llama.cpp OpenAI-compatible local LLM server (Hermes-only for now).
+        - name: LOCAL_LLM_API_URL
+          value: http://local-llm.hermes.svc.cluster.local:8080/v1
         # Reuse existing Google AI Studio key from opencode-media for Hermes Gemini provider.
         - name: GEMINI_API_KEY
           valueFrom:

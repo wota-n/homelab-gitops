@@ -9,6 +9,19 @@ spec:
     kind: HelmChart
     name: palworld
   interval: 1h
+  # Scaled to 0 by default to free RAM/CPU for local-llm and keep port-forwarded
+  # UDP 8211/27015 closed when idle. World save PVC is preserved (helm.sh/resource-policy: keep).
+  # The Hermes game-mode toggle suspends this HelmRelease and scales to 1 on demand.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: palworld-server
+            patch: |-
+              - op: replace
+                path: /spec/replicas
+                value: 0
   values:
     server:
       # The chart's defaults are requests cpu=4 / mem=8Gi and limits cpu=4 /
