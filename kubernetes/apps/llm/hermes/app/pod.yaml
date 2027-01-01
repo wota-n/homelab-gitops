@@ -95,9 +95,6 @@ spec:
         # Standalone whisper.cpp HTTP inference server (audio alignment/ASR).
         - name: WHISPER_API_URL
           value: http://whisper.hermes.svc.cluster.local:8080
-        # Cluster-internal llama.cpp OpenAI-compatible local LLM server (Hermes-only for now).
-        - name: LOCAL_LLM_API_URL
-          value: http://local-llm.hermes.svc.cluster.local:8080/v1
         # Reuse existing Google AI Studio key from opencode-media for Hermes Gemini provider.
         - name: GEMINI_API_KEY
           valueFrom:
